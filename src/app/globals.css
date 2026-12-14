@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+:root {
+  --felt-bg: #071f15;
+  --felt-surface: #0b2e1f;
+  --felt-card: #103d2a;
+  --felt-border: rgba(212, 175, 55, 0.25);
+  --gold-accent: #f0c44d;
+}
+
+html,
+body {
+  background-color: var(--felt-bg);
+  color: #f8fafc;
+  min-height: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.felt-radial {
+  background: radial-gradient(
+    ellipse at 50% 35%,
+    #145338 0%,
+    #0b2e1f 58%,
+    #061810 100%
+  );
+}
+
+/* Custom thin scrollbar for horizontal card rows */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

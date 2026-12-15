@@ -27,14 +27,19 @@ export default function HomeDashboardPage() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    Promise.all([getLatestActiveGame(), listFriends(), listGames()])
-      .then(([active, friends, games]) => {
-        setActiveGame(active ?? null);
-        setFriendCount(friends.length);
-        setGameCount(games.length);
-        setLoaded(true);
-      })
-      .catch(() => setLoaded(true));
+    const load = () => {
+      Promise.all([getLatestActiveGame(), listFriends(), listGames()])
+        .then(([active, friends, games]) => {
+          setActiveGame(active ?? null);
+          setFriendCount(friends.length);
+          setGameCount(games.length);
+          setLoaded(true);
+        })
+        .catch(() => setLoaded(true));
+    };
+    load();
+    window.addEventListener("bhabhi-cloud-synced", load);
+    return () => window.removeEventListener("bhabhi-cloud-synced", load);
   }, []);
 
   return (

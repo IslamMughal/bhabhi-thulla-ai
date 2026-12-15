@@ -24,6 +24,11 @@ export default function FriendsPage() {
 
   useEffect(() => {
     refresh();
+    const onSynced = () => {
+      refresh();
+    };
+    window.addEventListener("bhabhi-cloud-synced", onSynced);
+    return () => window.removeEventListener("bhabhi-cloud-synced", onSynced);
   }, []);
 
   const handleSave = async (e: React.FormEvent) => {

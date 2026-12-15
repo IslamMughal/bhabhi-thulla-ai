@@ -349,4 +349,17 @@ export interface AppSettings {
   showStrategyHints: boolean;
   lastSyncedAt: string | null;
   userDisplayName: string;
+  cloudSyncKey?: string;
+  pendingSync?: boolean;
+  lastSyncError?: string | null;
+}
+
+export interface SyncConflict {
+  entityType: "game";
+  id: string;
+  reason: string;
+  localLastSavedAt: string;
+  cloudLastSavedAt: string;
+  localEventCount: number;
+  cloudEventCount: number;
 }

@@ -12,10 +12,15 @@ export default function StatisticsPage() {
   const [games, setGames] = useState<GameState[]>([]);
 
   useEffect(() => {
-    Promise.all([listFriends(), listGames()]).then(([f, g]) => {
-      setFriends(f);
-      setGames(g);
-    });
+    const load = () => {
+      Promise.all([listFriends(), listGames()]).then(([f, g]) => {
+        setFriends(f);
+        setGames(g);
+      });
+    };
+    load();
+    window.addEventListener("bhabhi-cloud-synced", load);
+    return () => window.removeEventListener("bhabhi-cloud-synced", load);
   }, []);
 
   const profiles = useMemo(

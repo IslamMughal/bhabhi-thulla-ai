@@ -8,8 +8,28 @@ import {
   importBackupJson,
   saveAppSettings,
 } from "@/lib/db/bhabhi-db";
-import { AppSettings, DEFAULT_RULE_CONFIG } from "@/types/game";
-import { CheckCircle2, Download, Upload, BookOpen } from "lucide-react";
+import {
+  checkCloudDbStatus,
+  CloudStatusResponse,
+  generatePrivateSyncKey,
+  syncWithCloud,
+} from "@/lib/sync/cloud-sync";
+import {
+  AppSettings,
+  DEFAULT_RULE_CONFIG,
+  SyncConflict,
+} from "@/types/game";
+import {
+  CheckCircle2,
+  Download,
+  Upload,
+  BookOpen,
+  Cloud,
+  Copy,
+  RefreshCw,
+  KeyRound,
+  AlertTriangle,
+} from "lucide-react";
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<AppSettings>({
@@ -18,18 +38,66 @@ export default function SettingsPage() {
     showStrategyHints: true,
     lastSyncedAt: null,
     userDisplayName: "You",
+    cloudSyncKey: "",
+    pendingSync: false,
+    lastSyncError: null,
   });
   const [savedToast, setSavedToast] = useState(false);
   const [importStatus, setImportStatus] = useState<string | null>(null);
+  const [cloudStatus, setCloudStatus] = useState<CloudStatusResponse | null>(
+    null
+  );
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [conflicts, setConflicts] = useState<SyncConflict[]>([]);
+  const [copiedKey, setCopiedKey] = useState(false);
 
   useEffect(() => {
     getAppSettings().then(setSettings);
+    checkCloudDbStatus().then(setCloudStatus);
   }, []);
 
   const handleSave = async () => {
     await saveAppSettings(settings);
     setSavedToast(true);
     setTimeout(() => setSavedToast(false), 2000);
+  };
+
+  const handleGenerateKey = async () => {
+    const newKey = generatePrivateSyncKey();
+    const updated = { ...settings, cloudSyncKey: newKey };
+    setSettings(updated);
+    await saveAppSettings(updated);
+  };
+
+  const handleCopyKey = async () => {
+    if (!settings.cloudSyncKey) return;
+    await navigator.clipboard.writeText(settings.cloudSyncKey);
+    setCopiedKey(true);
+    setTimeout(() => setCopiedKey(false), 1800);
+  };
+
+  const handleSyncNow = async () => {
+    setSyncing(true);
+    setSyncMessage(null);
+    setConflicts([]);
+    await saveAppSettings(settings);
+
+    const res = await syncWithCloud(settings.cloudSyncKey);
+    setSyncing(false);
+
+    if (res.ok) {
+      const refreshed = await getAppSettings();
+      setSettings(refreshed);
+      setConflicts(res.conflicts ?? []);
+      setSyncMessage(
+        `Synced ${res.friendsCount ?? 0} friend(s) and ${
+          res.gamesCount ?? 0
+        } game(s) with Neon Postgres.`
+      );
+    } else {
+      setSyncMessage(res.error ?? "Cloud sync failed.");
+    }
   };
 
   const handleExport = async () => {
@@ -66,9 +134,142 @@ export default function SettingsPage() {
   return (
     <AppShell
       title="Settings & Rules"
-      subtitle="Configurable house rules, strategy hints & local backup"
+      subtitle="Cloud storage sync, configurable house rules & backup"
     >
       <div className="space-y-4">
+        {/* Cloud Storage Sync Section */}
+        <section className="rounded-2xl border border-amber-400/35 bg-[#0b2e1f]/95 p-4 space-y-3 shadow-lg">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Cloud className="h-4 w-4 text-amber-300" />
+              <h2 className="text-sm font-bold text-white">
+                Free Cloud Database Sync (Neon Postgres)
+              </h2>
+            </div>
+            {cloudStatus && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  cloudStatus.connected
+                    ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/40"
+                    : "bg-amber-500/20 text-amber-200 border border-amber-400/40"
+                }`}
+              >
+                {cloudStatus.connected
+                  ? "Connected"
+                  : cloudStatus.configured
+                    ? "Unreachable"
+                    : "Setup Needed"}
+              </span>
+            )}
+          </div>
+
+          <p className="text-xs text-emerald-100/80">
+            Save your friends, game history, and statistics to free cloud
+            PostgreSQL (Neon) and share them across your laptop and phone using
+            one private Sync Key.
+          </p>
+
+          {cloudStatus && !cloudStatus.configured && (
+            <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-3 text-[11px] text-amber-100 space-y-1">
+              <div className="font-bold text-amber-200">
+                Server Database Not Attached Yet
+              </div>
+              <p>
+                In your Vercel Dashboard project, open{" "}
+                <strong>Storage → Connect Store / Marketplace → Neon</strong>{" "}
+                (Free plan) to auto-inject <code>DATABASE_URL</code>, then
+                redeploy.
+              </p>
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-emerald-100">
+              Private Cloud Sync Key (8+ characters — use same key on all
+              devices)
+            </label>
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                placeholder="e.g. BT-XXXX-XXXX or your secret passphrase"
+                value={settings.cloudSyncKey ?? ""}
+                onChange={(e) =>
+                  setSettings((s) => ({ ...s, cloudSyncKey: e.target.value }))
+                }
+                className="flex-1 rounded-xl border border-emerald-700 bg-[#071f15] px-3 py-2 text-xs font-mono text-white placeholder:text-emerald-200/40"
+              />
+              <button
+                type="button"
+                onClick={handleGenerateKey}
+                title="Generate random Sync Key"
+                className="rounded-xl border border-emerald-600 bg-[#071f15] px-2.5 py-2 text-xs font-bold text-emerald-100 hover:bg-emerald-950"
+              >
+                <KeyRound className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyKey}
+                disabled={!settings.cloudSyncKey}
+                title="Copy Sync Key"
+                className="rounded-xl border border-emerald-600 bg-[#071f15] px-2.5 py-2 text-xs font-bold text-emerald-100 hover:bg-emerald-950 disabled:opacity-40"
+              >
+                {copiedKey ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 text-[11px] text-emerald-200/75">
+            <span>
+              Last synced:{" "}
+              <strong className="text-white">
+                {settings.lastSyncedAt
+                  ? new Date(settings.lastSyncedAt).toLocaleString()
+                  : "Never"}
+              </strong>
+            </span>
+            {settings.pendingSync && (
+              <span className="text-amber-300 font-semibold">
+                Pending changes
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={syncing || (settings.cloudSyncKey?.trim().length ?? 0) < 8}
+            onClick={handleSyncNow}
+            className="w-full flex items-center justify-center gap-2 rounded-xl bg-amber-400 py-2.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300 disabled:opacity-40"
+          >
+            <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
+            {syncing ? "Syncing with Cloud..." : "Save Key & Sync Now"}
+          </button>
+
+          {syncMessage && (
+            <p className="text-xs font-semibold text-amber-200">
+              {syncMessage}
+            </p>
+          )}
+
+          {conflicts.length > 0 && (
+            <div className="rounded-xl border border-amber-400/50 bg-amber-500/15 p-2.5 text-[11px] text-amber-100 space-y-1">
+              <div className="flex items-center gap-1.5 font-bold text-amber-200">
+                <AlertTriangle className="h-3.5 w-3.5" />
+                {conflicts.length} Sync Conflict(s) Detected
+              </div>
+              {conflicts.map((c) => (
+                <p key={c.id}>
+                  Game {c.id}: {c.reason} (Local {c.localEventCount} events vs
+                  Cloud {c.cloudEventCount} events)
+                </p>
+              ))}
+            </div>
+          )}
+        </section>
+
         <section className="rounded-2xl border border-emerald-800/70 bg-[#0b2e1f]/90 p-4 space-y-3">
           <h2 className="text-sm font-bold text-white">Profile &amp; Strategy</h2>
 
@@ -224,10 +425,10 @@ export default function SettingsPage() {
 
         {/* Backup & Restore */}
         <section className="rounded-2xl border border-emerald-800/70 bg-[#0b2e1f]/90 p-4 space-y-3">
-          <h2 className="text-sm font-bold text-white">Local Backup &amp; Sync</h2>
+          <h2 className="text-sm font-bold text-white">JSON File Backup</h2>
           <p className="text-xs text-emerald-200/75">
-            All games and friends are saved offline in IndexedDB. Export JSON
-            anytime to back up or transfer devices.
+            All games and friends are also saved offline in IndexedDB. Export
+            JSON anytime for manual backup.
           </p>
           <div className="flex gap-2">
             <button

@@ -81,10 +81,20 @@ export interface FriendProfile {
   updatedAt: string;
 }
 
+export type BotDifficulty = "CASUAL" | "SMART";
+export type GameMode = "PHYSICAL_TRACKER" | "BOT_SOLO";
+
+export interface BotGameConfig {
+  difficulty: BotDifficulty;
+  delayMs: number;
+}
+
 export interface GamePlayerSetup {
   id: string;
   friendId: string | null;
   isUser: boolean;
+  isBot?: boolean;
+  botDifficulty?: BotDifficulty;
   displayName: string;
   avatar: string;
   seatIndex: number;
@@ -96,6 +106,8 @@ export interface GamePlayer {
   id: string;
   friendId: string | null;
   isUser: boolean;
+  isBot?: boolean;
+  botDifficulty?: BotDifficulty;
   displayNameSnapshot: string;
   avatarSnapshot: string;
   seatIndex: number;
@@ -229,6 +241,8 @@ export type GameEventPayload =
       gameId: string;
       participants: GamePlayerSetup[];
       rulesConfig: RuleConfig;
+      gameMode?: GameMode;
+      botConfig?: BotGameConfig;
     }
   | {
       type: "INITIAL_HAND_ENTERED";
@@ -314,6 +328,8 @@ export interface GameEvent {
 
 export interface GameState {
   id: string;
+  gameMode?: GameMode;
+  botConfig?: BotGameConfig;
   status: "SETUP" | "IN_PROGRESS" | "COMPLETED";
   phase: "PRE_ROUND" | "PLAYING_ROUND" | "THULLA_CONFIRMATION" | "GAME_OVER";
   startedAt: string;

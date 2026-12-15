@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Home,
-  PlusCircle,
-  Users,
+  Gamepad2,
+  ClipboardList,
   History,
   BarChart3,
   Settings,
@@ -27,8 +27,8 @@ import {
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
-  { href: "/game/new", label: "New", icon: PlusCircle },
-  { href: "/friends", label: "Friends", icon: Users },
+  { href: "/play", label: "Play", icon: Gamepad2 },
+  { href: "/game/new", label: "Tracker", icon: ClipboardList },
   { href: "/history", label: "History", icon: History },
   { href: "/statistics", label: "Stats", icon: BarChart3 },
   { href: "/settings", label: "Rules", icon: Settings },

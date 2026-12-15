@@ -5,7 +5,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { listFriends, listGames } from "@/lib/db/bhabhi-db";
 import { buildFriendProfilesFromGames } from "@/features/strategy/opponent-profile";
 import { FriendProfile, GameState } from "@/types/game";
-import { BarChart3, Info } from "lucide-react";
+import { BarChart3, Bot, Info } from "lucide-react";
 
 export default function StatisticsPage() {
   const [friends, setFriends] = useState<FriendProfile[]>([]);
@@ -27,6 +27,37 @@ export default function StatisticsPage() {
     () => buildFriendProfilesFromGames(friends, games),
     [friends, games]
   );
+
+  const botCareerStats = useMemo(() => {
+    const botGames = games.filter((g) => g.gameMode === "BOT_SOLO");
+    const completed = botGames.filter((g) => g.status === "COMPLETED");
+    let wins = 0;
+    let bhabhiLosses = 0;
+    let thullaGiven = 0;
+    let thullaReceived = 0;
+    for (const g of botGames) {
+      const user = g.players.find((p) => p.isUser);
+      if (!user) continue;
+      if (g.status === "COMPLETED") {
+        if (user.status === "SAFE") wins += 1;
+        else if (user.status === "BHABHI") bhabhiLosses += 1;
+      }
+      const stats = g.playerStats[user.id];
+      if (stats) {
+        thullaGiven += stats.thullaGiven;
+        thullaReceived += stats.thullaReceived;
+      }
+    }
+    return {
+      total: botGames.length,
+      completed: completed.length,
+      wins,
+      bhabhiLosses,
+      winRate: completed.length > 0 ? Math.round((wins / completed.length) * 100) : 0,
+      thullaGiven,
+      thullaReceived,
+    };
+  }, [games]);
 
   // Recommendation comparison calibration
   const recommendationStats = useMemo(() => {
@@ -51,6 +82,27 @@ export default function StatisticsPage() {
       subtitle="Aggregated by friend identity across all seating positions"
     >
       <div className="space-y-4">
+        {/* Solo vs Bots Career Summary */}
+        <section className="rounded-2xl border border-amber-400/35 bg-[#0b2e1f]/95 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-200">
+              <Bot className="h-4 w-4" />
+              <span>Solo vs Bots Career</span>
+            </div>
+            <span className="text-[11px] text-emerald-200/80">
+              {botCareerStats.total} match(es)
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <StatBox label="Finished" value={botCareerStats.completed} />
+            <StatBox label="Escaped Safe" value={botCareerStats.wins} />
+            <StatBox label="Safe Rate" value={`${botCareerStats.winRate}%`} />
+            <StatBox label="Bhabhi Losses" value={botCareerStats.bhabhiLosses} />
+            <StatBox label="Thullas Given" value={botCareerStats.thullaGiven} />
+            <StatBox label="Thullas Caught" value={botCareerStats.thullaReceived} />
+          </div>
+        </section>
+
         <section className="rounded-2xl border border-emerald-800/70 bg-[#0b2e1f]/90 p-4 space-y-2">
           <div className="flex items-center gap-2 text-xs font-bold text-amber-200">
             <Info className="h-4 w-4" />

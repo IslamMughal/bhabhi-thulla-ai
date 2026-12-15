@@ -1,7 +1,9 @@
 import {
+  BotGameConfig,
   CardId,
   GameEvent,
   GameEventPayload,
+  GameMode,
   GamePlayer,
   GamePlayerSetup,
   GameState,
@@ -228,6 +230,8 @@ export function applyGameEvent(
         id: p.id,
         friendId: p.friendId,
         isUser: p.isUser,
+        isBot: p.isBot,
+        botDifficulty: p.botDifficulty,
         displayNameSnapshot: p.displayName,
         avatarSnapshot: p.avatar,
         seatIndex: p.seatIndex,
@@ -238,6 +242,8 @@ export function applyGameEvent(
         hasAceOfSpades: p.hasAceOfSpades,
       }));
 
+    state.gameMode = payload.gameMode ?? "PHYSICAL_TRACKER";
+    state.botConfig = payload.botConfig;
     state.players = players;
     state.status = "IN_PROGRESS";
     for (const p of players) {
@@ -513,6 +519,8 @@ export function createStartedGame(input: {
   participants: GamePlayerSetup[];
   initialHandsByPlayer: Record<string, CardId[]>;
   rulesConfig: RuleConfig;
+  gameMode?: GameMode;
+  botConfig?: BotGameConfig;
   createdAt?: string;
 }): GameState {
   const validation = validateGameSetup({
@@ -547,6 +555,8 @@ export function createStartedGame(input: {
         gameId: input.gameId,
         participants: normalizedParticipants,
         rulesConfig: input.rulesConfig,
+        gameMode: input.gameMode,
+        botConfig: input.botConfig,
       },
       now
     )

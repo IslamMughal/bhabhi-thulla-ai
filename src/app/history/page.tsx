@@ -86,7 +86,7 @@ export default function HistoryPage() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                           isComplete
@@ -95,6 +95,11 @@ export default function HistoryPage() {
                         }`}
                       >
                         {isComplete ? "Completed" : "In Progress"}
+                      </span>
+                      <span className="rounded-full bg-sky-500/15 border border-sky-400/30 px-2 py-0.5 text-[10px] font-bold text-sky-200">
+                        {g.gameMode === "BOT_SOLO"
+                          ? "Solo vs Bots"
+                          : "Physical Tracker"}
                       </span>
                       <span className="text-[11px] text-emerald-200/70">
                         {new Date(g.startedAt).toLocaleString()}
@@ -133,7 +138,11 @@ export default function HistoryPage() {
                 )}
 
                 <Link
-                  href={`/game/${g.id}`}
+                  href={
+                    g.gameMode === "BOT_SOLO"
+                      ? `/play/${g.id}`
+                      : `/game/${g.id}`
+                  }
                   className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400/90 px-3 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300"
                 >
                   <Play className="h-3.5 w-3.5" />

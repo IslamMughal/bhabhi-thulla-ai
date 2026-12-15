@@ -1,6 +1,7 @@
 const CACHE_NAME = "bhabhi-thulla-ai-v1";
 const APP_SHELL_URLS = [
   "/",
+  "/play",
   "/game/new",
   "/friends",
   "/history",

@@ -12,6 +12,19 @@ import { MoveCorrectionModal } from "@/components/table/MoveCorrectionModal";
 import { StrategyPanel } from "@/components/recommendations/StrategyPanel";
 import { PlayingCard } from "@/components/cards/PlayingCard";
 import {
+  GameFeedbackOverlay,
+  TableFeedbackEvent,
+} from "@/components/table/GameFeedbackOverlay";
+import {
+  playButtonTap,
+  playCardSnap,
+  playGameOverFanfare,
+  playSafeFanfare,
+  playThullaAlert,
+  playTurnChime,
+  playWasteSweep,
+} from "@/lib/audio/sound-effects";
+import {
   correctMoveInGame,
   dispatchGameAction,
   undoLastGameAction,
@@ -60,8 +73,26 @@ export default function LiveGamePage() {
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [showCorrectionModal, setShowCorrectionModal] = useState(false);
   const [toastError, setToastError] = useState<string | null>(null);
+  const [feedbackEvent, setFeedbackEvent] = useState<TableFeedbackEvent | null>(
+    null
+  );
   const [notesDraft, setNotesDraft] = useState("");
   const [notesSaved, setNotesSaved] = useState(false);
+
+  const triggerFeedback = useCallback(
+    (
+      kind: TableFeedbackEvent["kind"],
+      title: string,
+      subtitle?: string
+    ) => {
+      const id = `fb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      setFeedbackEvent({ id, kind, title, subtitle });
+      setTimeout(() => {
+        setFeedbackEvent((curr) => (curr?.id === id ? null : curr));
+      }, 1550);
+    },
+    []
+  );
 
   useEffect(() => {
     Promise.all([
@@ -142,6 +173,43 @@ export default function LiveGamePage() {
 
       setActivePickerPlayer(null);
       await persistNextState(next);
+
+      // Play tactile audio + non-blocking table feedback
+      if (next.phase === "GAME_OVER") {
+        const bhabhiName =
+          next.players.find((p) => p.id === next.bhabhiPlayerId)
+            ?.displayNameSnapshot ?? "Player";
+        playGameOverFanfare();
+        triggerFeedback("GAME_OVER", "Game Over!", `${bhabhiName} is Bhabhi`);
+      } else if (next.phase === "THULLA_CONFIRMATION") {
+        const thullaPlayerName =
+          next.players.find((p) => p.id === playerId)?.displayNameSnapshot ??
+          "Player";
+        playThullaAlert();
+        triggerFeedback(
+          "THULLA",
+          "THULLA!",
+          `${thullaPlayerName} played off-suit`
+        );
+      } else if (
+        state.phase === "PLAYING_ROUND" &&
+        next.phase === "PRE_ROUND"
+      ) {
+        const newlySafeCount = next.safeOrderIds.length - state.safeOrderIds.length;
+        if (newlySafeCount > 0) {
+          const safePlayerName =
+            next.players.find(
+              (p) => p.id === next.safeOrderIds[next.safeOrderIds.length - 1]
+            )?.displayNameSnapshot ?? "Player";
+          playSafeFanfare();
+          triggerFeedback("SAFE", `${safePlayerName} is SAFE!`, "Hand cleared to waste");
+        } else {
+          playWasteSweep();
+          triggerFeedback("WASTE", "Round Cleared", "Cards moved to waste pile");
+        }
+      } else {
+        playCardSnap();
+      }
     } catch (err) {
       setToastError(
         err instanceof Error ? err.message : "Failed to record card play."
@@ -166,6 +234,27 @@ export default function LiveGamePage() {
             : undefined,
       });
       await persistNextState(next);
+      const recName =
+        next.players.find((p) => p.id === recipientId)?.displayNameSnapshot ??
+        "Recipient";
+      if (next.phase === "GAME_OVER") {
+        playGameOverFanfare();
+        triggerFeedback("GAME_OVER", "Game Over!", "Final Bhabhi decided");
+      } else if (next.safeOrderIds.length > state.safeOrderIds.length) {
+        playSafeFanfare();
+        triggerFeedback(
+          "SAFE",
+          "Thulla Resolved & Player Safe!",
+          `${recName} picked up ${pending.pileCardIds.length} cards`
+        );
+      } else {
+        playCardSnap();
+        triggerFeedback(
+          "THULLA",
+          `Pile Transferred to ${recName}`,
+          `+${pending.pileCardIds.length} cards • ${recName} leads next`
+        );
+      }
     } catch (err) {
       setToastError(
         err instanceof Error ? err.message : "Failed to confirm Thulla."
@@ -185,6 +274,7 @@ export default function LiveGamePage() {
         isFirstRound: false,
       });
       await persistNextState(next);
+      playTurnChime();
     } catch (err) {
       setToastError(
         err instanceof Error ? err.message : "Failed to start next round."
@@ -202,6 +292,20 @@ export default function LiveGamePage() {
       });
       setShowTransferModal(false);
       await persistNextState(next);
+      const giverName =
+        next.players.find((p) => p.id === giverId)?.displayNameSnapshot ??
+        "Player";
+      if (next.phase === "GAME_OVER") {
+        playGameOverFanfare();
+        triggerFeedback("GAME_OVER", "Game Over!", `${giverName} went safe`);
+      } else {
+        playSafeFanfare();
+        triggerFeedback(
+          "TRANSFER",
+          `${giverName} is SAFE!`,
+          "Voluntary hand transfer accepted"
+        );
+      }
     } catch (err) {
       setToastError(
         err instanceof Error ? err.message : "Failed to record transfer."
@@ -219,6 +323,7 @@ export default function LiveGamePage() {
       });
       setShowTransferModal(false);
       await persistNextState(next);
+      playButtonTap();
     } catch (err) {
       setToastError(
         err instanceof Error ? err.message : "Failed to record rejection."
@@ -231,6 +336,7 @@ export default function LiveGamePage() {
     try {
       const next = undoLastGameAction(state);
       await persistNextState(next);
+      playButtonTap();
     } catch (err) {
       setToastError(
         err instanceof Error ? err.message : "Nothing left to undo."
@@ -332,6 +438,7 @@ export default function LiveGamePage() {
         </div>
       }
     >
+      <GameFeedbackOverlay event={feedbackEvent} />
       <div className="space-y-3.5">
         {toastError && (
           <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/50 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">

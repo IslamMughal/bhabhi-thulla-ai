@@ -13,10 +13,17 @@ import {
   Cloud,
   CloudOff,
   RefreshCw,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getAppSettings } from "@/lib/db/bhabhi-db";
 import { syncWithCloud } from "@/lib/sync/cloud-sync";
+import {
+  isSoundMuted,
+  playButtonTap,
+  setSoundMuted,
+} from "@/lib/audio/sound-effects";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
@@ -42,6 +49,7 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [isOnline, setIsOnline] = useState(true);
+  const [muted, setMuted] = useState(false);
   const [syncState, setSyncState] = useState<
     "unconfigured" | "synced" | "pending" | "syncing"
   >("unconfigured");
@@ -67,6 +75,7 @@ export function AppShell({
 
   useEffect(() => {
     setIsOnline(navigator.onLine);
+    setMuted(isSoundMuted());
     runAutoSync();
 
     const onOnline = () => {
@@ -145,7 +154,27 @@ export function AppShell({
               <p className="text-xs text-emerald-200/75 truncate">{subtitle}</p>
             )}
           </div>
-          {rightAction && <div className="shrink-0">{rightAction}</div>}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const next = !muted;
+                setSoundMuted(next);
+                setMuted(next);
+                if (!next) playButtonTap();
+              }}
+              aria-label={muted ? "Unmute sound effects" : "Mute sound effects"}
+              title={muted ? "Sound muted" : "Sound effects on"}
+              className="rounded-xl border border-emerald-800/80 bg-[#071f15] p-1.5 text-emerald-200 hover:text-amber-300 transition-colors"
+            >
+              {muted ? (
+                <VolumeX className="h-4 w-4 text-slate-400" />
+              ) : (
+                <Volume2 className="h-4 w-4 text-amber-300" />
+              )}
+            </button>
+            {rightAction}
+          </div>
         </div>
       </header>
 

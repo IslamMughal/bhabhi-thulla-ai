@@ -9,6 +9,7 @@ import {
   listGames,
 } from "@/lib/db/bhabhi-db";
 import { GameState } from "@/types/game";
+import { PlayingCard } from "@/components/cards/PlayingCard";
 import {
   Play,
   PlusCircle,
@@ -48,48 +49,66 @@ export default function HomeDashboardPage() {
       subtitle="Personal Strategy Assistant • Physical Game Tracker"
     >
       <div className="space-y-4">
-        {/* Hero Card */}
-        <section className="felt-radial rounded-3xl border border-amber-400/30 p-5 shadow-xl space-y-3">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
-                <Sparkles className="h-3 w-3" />
-                Offline-First PWA
-              </span>
-              <h1 className="mt-2 text-xl font-extrabold tracking-tight text-white">
-                Track every card, Thulla &amp; friend pattern
-              </h1>
-              <p className="mt-1 text-xs leading-relaxed text-emerald-100/80">
-                Record your physical table manually, track exact card ownership,
-                and get optional explainable move advice without auto-playing.
-              </p>
-            </div>
-          </div>
+        {/* Hero Card Table Banner */}
+        <section className="felt-table-rail rounded-[28px] p-2 shadow-xl">
+          <div className="felt-radial relative overflow-hidden rounded-[22px] border border-amber-400/35 p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
+                  <Sparkles className="h-3 w-3" />
+                  Offline-First Felt Table
+                </span>
+                <h1 className="mt-2 text-xl font-extrabold tracking-tight text-white">
+                  Track every card, Thulla &amp; friend pattern
+                </h1>
+                <p className="mt-1 text-xs leading-relaxed text-emerald-100/80">
+                  Record your physical table manually, track exact card
+                  ownership, and get optional explainable move advice.
+                </p>
+              </div>
 
-          <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
-            {activeGame && (
-              <Link
-                href={`/game/${activeGame.id}`}
-                className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-amber-400 px-4 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg hover:bg-amber-300 transition-colors"
+              {/* Animated Fanned Card Graphic */}
+              <div
+                aria-hidden="true"
+                className="animate-float-slow hidden xs:flex sm:flex items-center shrink-0 pr-1 pt-2"
               >
-                <Play className="h-4 w-4 fill-current" />
-                Resume Current Game (Round{" "}
-                {activeGame.currentRound?.roundNumber ??
-                  activeGame.roundHistory.length + 1}
-                )
+                <div className="-rotate-12 translate-y-1">
+                  <PlayingCard cardId="KH" size="sm" />
+                </div>
+                <div className="-ml-4 z-10 -translate-y-1">
+                  <PlayingCard cardId="AS" size="sm" highlighted />
+                </div>
+                <div className="-ml-4 rotate-12 translate-y-1">
+                  <PlayingCard cardId="QD" size="sm" />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+              {activeGame && (
+                <Link
+                  href={`/game/${activeGame.id}`}
+                  className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 px-4 py-3.5 text-sm font-extrabold text-slate-950 shadow-[0_4px_0_#b45309] active:translate-y-0.5 hover:brightness-105 transition-all"
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                  Resume Game (Round{" "}
+                  {activeGame.currentRound?.roundNumber ??
+                    activeGame.roundHistory.length + 1}
+                  )
+                </Link>
+              )}
+              <Link
+                href="/game/new"
+                className={`flex-1 flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-extrabold transition-all ${
+                  activeGame
+                    ? "border border-amber-400/50 bg-[#082419]/90 text-amber-200 hover:bg-emerald-900/60"
+                    : "bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 shadow-[0_4px_0_#b45309] active:translate-y-0.5 hover:brightness-105"
+                }`}
+              >
+                <PlusCircle className="h-4 w-4" />
+                New Game Setup
               </Link>
-            )}
-            <Link
-              href="/game/new"
-              className={`flex-1 flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-extrabold transition-colors ${
-                activeGame
-                  ? "border border-amber-400/50 bg-[#082419]/90 text-amber-200 hover:bg-emerald-900/60"
-                  : "bg-amber-400 text-slate-950 shadow-lg hover:bg-amber-300"
-              }`}
-            >
-              <PlusCircle className="h-4 w-4" />
-              New Game Setup
-            </Link>
+            </div>
           </div>
         </section>
 

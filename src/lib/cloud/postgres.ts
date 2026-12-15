@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import net from "node:net";
 import { neon } from "@neondatabase/serverless";
 import {
   AppSettings,
@@ -32,6 +33,12 @@ export function getNeonSql(): SqlClient {
     );
   }
   if (!cachedSql) {
+    // Avoid Node 22 Happy Eyeballs 250ms timeout on higher-latency networks
+    try {
+      net.setDefaultAutoSelectFamily(false);
+    } catch {
+      // Ignore in runtimes that disallow changing socket defaults
+    }
     cachedSql = neon(url);
   }
   return cachedSql;
